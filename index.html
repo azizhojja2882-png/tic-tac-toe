@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <title>Крестики-нолики</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      text-align: center;
+      background: #f0f0f0;
+    }
+    h1 { margin-top: 20px; }
+    #board {
+      display: grid;
+      grid-template-columns: repeat(3, 100px);
+      grid-template-rows: repeat(3, 100px);
+      gap: 5px;
+      justify-content: center;
+      margin: 20px auto;
+    }
+    .cell {
+      width: 100px;
+      height: 100px;
+      font-size: 40px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: white;
+      border: 2px solid #444;
+      cursor: pointer;
+      transition: background 0.3s;
+    }
+    .cell.taken { cursor: default; }
+    .cell.win { background: #90EE90 !important; }
+    #result { font-size: 20px; margin-top: 15px; }
+    #restart {
+      margin-top: 15px;
+      padding: 10px 20px;
+      font-size: 16px;
+      border: none;
+      border-radius: 8px;
+      background: #4CAF50;
+      color: white;
+      cursor: pointer;
+    }
+    #restart:hover { background: #45a049; }
+    #score {
+      margin-top: 15px;
+      font-size: 18px;
+    }
+  </style>
+</head>
+<body>
+  <h1>Крестики-нолики</h1>
+  <div id="board"></div>
+  <p id="result"></p>
+  <div id="score">
+    Победы: <span id="playerWins">0</span> |
+    Бот: <span id="botWins">0</span> |
+    Ничьи: <span id="draws">0</span>
+  </div>
+  <button id="restart" onclick="restartGame()">Сыграть заново</button>
+
+  <script>
+    const board = document.getElementById("board");
+    const result = document.getElementById("result");
+    const playerWinsEl = document.getElementById("playerWins");
+    const botWinsEl = document.getElementById("botWins");
+    const drawsEl = document.getElementById("draws");
+
+    let cells = [];
+    let gameOver = false;
+    let playerWins = 0, botWins = 0, draws = 0;
+
+    for (let i = 0; i < 9; i++) {
+      let cell = document.createElement("div");
+      cell.classList.add("cell");
+      cell.dataset.index = i;
+      cell.addEventListener("click", playerMove);
+      board.appendChild(cell);
+      cells.push(cell);
+    }
+
+    function playerMove(e) {
+      if (gameOver) return;
+      const cell = e.target;
+      if (cell.textContent !== "") return;
+
+      cell.textContent = "X";
+      cell.classList.add("taken");
+
+      if (checkWin("X")) {
+        playerWins++;
+        playerWinsEl.textContent = playerWins;
+        endGame("Ты победил! 🎉", "X");
+        return;
+      }
+      if (isDraw()) {
+        draws++;
+        drawsEl.textContent = draws;
+        endGame("Ничья!");
+        return;
+      }
+
+      setTimeout(botMove, 500);
+    }
+
+    function botMove() {
+      if (gameOver) return;
+      let bestMove = findBestMove();
+      if (bestMove !== null) {
+        cells[bestMove].textContent = "O";
+        cells[bestMove].classList.add("taken");
+      }
+
+      if (checkWin("O")) {
+        botWins++;
+        botWinsEl.textContent = botWins;
+        endGame("Бот победил 🤖", "O");
+        return;
+      }
+      if (isDraw()) {
+        draws++;
+        drawsEl.textContent = draws;
+        endGame("Ничья!");
+        return;
+      }
+    }
+
+    function checkWin(player) {
+      const wins = [
+        [0,1,2], [3,4,5], [6,7,8],
+        [0,3,6], [1,4,7], [2,5,8],
+        [0,4,8], [2,4,6]
+      ];
+      return wins.some(combo => combo.every(i => cells[i].textContent === player));
+    }
+
+    function highlightWin(player) {
+      const wins = [
+        [0,1,2], [3,4,5], [6,7,8],
+        [0,3,6], [1,4,7], [2,5,8],
+        [0,4,8], [2,4,6]
+      ];
+      for (let combo of wins) {
+        if (combo.every(i => cells[i].textContent === player)) {
+          combo.forEach(i => cells[i].classList.add("win"));
+        }
+      }
+    }
+
+    function isDraw() {
+      return cells.every(c => c.textContent !== "");
+    }
+
+    function endGame(msg, winner = null) {
+      result.textContent = msg;
+      gameOver = true;
+      if (winner) highlightWin(winner);
+    }
+
+    function restartGame() {
+      cells.forEach(c => {
+        c.textContent = "";
+        c.classList.remove("taken", "win");
+      });
+      result.textContent = "";
+      gameOver = false;
+    }
+
+    function findBestMove() {
+      // блокировка и атака
+      for (let player of ["O", "X"]) {
+        for (let i = 0; i < 9; i++) {
+          if (cells[i].textContent === "") {
+            cells[i].textContent = player;
+            if (checkWin(player)) {
+              cells[i].textContent = "";
+              return i;
+            }
+            cells[i].textContent = "";
+          }
+        }
+      }
+      let free = cells.map((c, i) => c.textContent === "" ? i : null).filter(i => i !== null);
+      return free.length > 0 ? free[Math.floor(Math.random() * free.length)] : null;
+    }
+  </script>
+</body>
+</html>
